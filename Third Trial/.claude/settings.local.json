@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "WebSearch",
+      "Bash(python -m pytest tests/ -v)",
+      "Bash(python -m src.main \"WIN_20260512_14_55_26_Pro.mp4\" --skip-llm)"
+    ]
+  }
+}

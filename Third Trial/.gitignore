@@ -1,0 +1,10 @@
+.env
+outputs/
+__pycache__/
+*.pyc
+.pytest_cache/
+WIN_*.mp4
+*.mp4
+.venv/
+venv/
+*.task

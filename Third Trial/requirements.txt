@@ -1,0 +1,6 @@
+mediapipe>=0.10.14
+opencv-python>=4.10.0
+openai>=1.40.0
+python-dotenv>=1.0.0
+numpy>=1.26.0
+pytest>=8.0.0
