@@ -56,3 +56,35 @@ def test_detect_transitions_skips_none():
     times = [0.0, 0.2, 0.4]
     zones = ["chest", None, "above_shoulder"]
     assert detect_transitions(times, zones) == []
+
+
+from src.detect import detect_candidates
+
+
+def _sig_frame(t, **kw):
+    base = {
+        "left_wrist_zone": "chest", "right_wrist_zone": "chest",
+        "left_elbow_angle": 150.0, "right_elbow_angle": 150.0, "wrist_distance": 1.0,
+        "head_yaw": 0.0, "head_pitch": 0.0, "head_roll": 0.0,
+        "shoulder_roll": 0.0, "torso_twist": 0.0, "mouth_width": 0.2,
+        "left_wrist_speed": 0.0, "right_wrist_speed": 0.0,
+    }
+    base.update(kw)
+    return {"t": t, "signals": base}
+
+
+def test_detect_candidates_finds_head_turn_and_zone_change():
+    frames = [
+        _sig_frame(0.0),
+        _sig_frame(0.2),
+        _sig_frame(0.4, head_yaw=0.3, right_wrist_zone="above_shoulder"),
+        _sig_frame(0.6, head_yaw=0.32, right_wrist_zone="above_shoulder"),
+        _sig_frame(0.8, head_yaw=0.31, right_wrist_zone="above_shoulder"),
+        _sig_frame(1.0),
+    ]
+    cands = detect_candidates(frames)
+    cats = {c["category"] for c in cands}
+    assert "headDirectionAndMovements" in cats
+    assert any(c["signal"] == "right_wrist_zone" for c in cands)
+    # candidates are sorted by start time
+    assert cands == sorted(cands, key=lambda c: c["start"])
