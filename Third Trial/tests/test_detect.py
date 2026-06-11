@@ -36,3 +36,23 @@ def test_detect_uses_rolling_baseline():
 
 def test_thresholds_have_no_facial_category():
     assert all(cfg["category"] != "facialExpression" for cfg in THRESHOLDS.values())
+
+
+from src.detect import detect_transitions
+
+
+def test_detect_transitions_fires_on_zone_change():
+    times = [0.0, 0.2, 0.4, 0.6]
+    zones = ["chest", "chest", "above_shoulder", "above_shoulder"]
+    ev = detect_transitions(times, zones)
+    assert len(ev) == 1
+    assert ev[0]["from_zone"] == "chest"
+    assert ev[0]["to_zone"] == "above_shoulder"
+    assert ev[0]["start"] == 0.2
+    assert ev[0]["end"] == 0.4
+
+
+def test_detect_transitions_skips_none():
+    times = [0.0, 0.2, 0.4]
+    zones = ["chest", None, "above_shoulder"]
+    assert detect_transitions(times, zones) == []
