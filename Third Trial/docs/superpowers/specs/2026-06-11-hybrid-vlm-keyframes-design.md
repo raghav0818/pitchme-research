@@ -104,6 +104,10 @@ an image part (`detail: "low"`). System prompt (narrow on purpose):
 - Return JSON: `{"frames": [{"t": <exact timestamp given>, "expression": "...", "gaze": "...", "note": "..."}]}`
 - No comments on environment, clothing, identity, movement, or anything outside the face.
 
+Returned `t` values are matched against the sent keyframe list after rounding to 0.1 s; frames whose `t`
+matches nothing sent, or whose `expression`/`gaze` is off-vocabulary, are dropped at parse time inside
+`vlm_analyze` (the sidecar's own grounding filter).
+
 **Mapping to schema events:**
 
 - `expression != "neutral"` → one `facialExpression` event; `gaze != "camera"` → one `eyeMovements` event.
@@ -120,9 +124,9 @@ an image part (`detail: "low"`). System prompt (narrow on purpose):
 - **Movement categories** (`handGestures`, `headDirectionAndMovements`, `postureAndBodyChanges`): an event
   is kept only if `(category, round(startSec,2), round(endSec,2))` matches a detected candidate — the base
   plan's invariant, unchanged.
-- **Face/gaze categories**: an event is kept only if its source keyframe `t` is in the list actually sent
-  AND its `expression`/`gaze` values are from the allowed vocabularies. Off-list timestamps or values are
-  dropped silently.
+- **Face/gaze categories**: enforced inside `vlm_analyze` at parse time (see §6) — an event exists only if
+  its source keyframe `t` (rounded to 0.1 s) was actually sent AND its `expression`/`gaze` values are from
+  the allowed vocabularies. `pipeline.py` treats `vlm_analyze` output as already grounded.
 - `audioEvents = []`, `transcription = ""`, `otherEventsInVideo = []` — always (nothing produces them).
 - All 8 top-level keys always present. Additive fields only: `startSec`, `endSec`, `evidence` (same
   contract as the base design; frontend-safe).
