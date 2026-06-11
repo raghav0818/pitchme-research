@@ -89,8 +89,9 @@ def extract_landmarks(video_path: str, target_fps: float = 5.0) -> list[dict]:
     Sample video at target_fps, run MediaPipe Pose on each sampled frame,
     normalize coordinates, and return a timeline list.
 
-    Each entry: {"t": "MM:SS.s", "landmarks": {name: [x,y,z,vis]} | null}
-    null means MediaPipe lost tracking on that frame.
+    Each entry: {"t": <float seconds>, "landmarks": {name: [x,y,z,vis]} | None,
+                 "global": {"mid_x", "mid_y", "shoulder_w"} | None}
+    None landmarks means MediaPipe lost tracking on that frame.
     """
     model_path = _ensure_model()
 

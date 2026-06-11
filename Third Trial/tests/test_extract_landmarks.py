@@ -1,6 +1,6 @@
 import math
 import pytest
-from src.extract_landmarks import normalize_frame
+from src.extract_landmarks import compute_global, normalize_frame
 
 
 def _make_raw(ls, rs, extra=None):
@@ -77,9 +77,6 @@ def test_visibility_preserved():
     assert result is not None
     assert result["left_shoulder"][3] == round(0.9876, 3)
     assert result["right_shoulder"][3] == round(0.1234, 3)
-
-
-from src.extract_landmarks import compute_global
 
 
 def test_compute_global_midpoint_and_width():
