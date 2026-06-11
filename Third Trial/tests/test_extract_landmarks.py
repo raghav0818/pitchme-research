@@ -77,3 +77,19 @@ def test_visibility_preserved():
     assert result is not None
     assert result["left_shoulder"][3] == round(0.9876, 3)
     assert result["right_shoulder"][3] == round(0.1234, 3)
+
+
+from src.extract_landmarks import compute_global
+
+
+def test_compute_global_midpoint_and_width():
+    raw = {"left_shoulder": (0.3, 0.5, 0.0, 1.0), "right_shoulder": (0.7, 0.5, 0.0, 1.0)}
+    g = compute_global(raw)
+    assert g["mid_x"] == 0.5
+    assert g["mid_y"] == 0.5
+    assert abs(g["shoulder_w"] - 0.4) < 1e-3
+
+
+def test_compute_global_none_when_shoulders_coincide():
+    raw = {"left_shoulder": (0.5, 0.5, 0.0, 1.0), "right_shoulder": (0.5, 0.5, 0.0, 1.0)}
+    assert compute_global(raw) is None

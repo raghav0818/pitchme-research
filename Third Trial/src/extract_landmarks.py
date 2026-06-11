@@ -65,7 +65,26 @@ def normalize_frame(raw: dict) -> dict | None:
     }
 
 
-def extract_landmarks(video_path: str, target_fps: float = 3.0) -> list[dict]:
+def compute_global(raw: dict) -> dict | None:
+    """
+    Coarse un-normalized signal from image-space shoulders.
+    Normalization re-centers every frame on the shoulder midpoint, which erases
+    whole-body sway/bob/approach. This recovers it in raw image coords [0,1].
+    Returns None if the shoulders coincide.
+    """
+    ls = raw["left_shoulder"]
+    rs = raw["right_shoulder"]
+    w = ((ls[0] - rs[0]) ** 2 + (ls[1] - rs[1]) ** 2) ** 0.5
+    if w < 1e-6:
+        return None
+    return {
+        "mid_x": round((ls[0] + rs[0]) / 2, 4),
+        "mid_y": round((ls[1] + rs[1]) / 2, 4),
+        "shoulder_w": round(w, 4),
+    }
+
+
+def extract_landmarks(video_path: str, target_fps: float = 5.0) -> list[dict]:
     """
     Sample video at target_fps, run MediaPipe Pose on each sampled frame,
     normalize coordinates, and return a timeline list.
@@ -110,7 +129,7 @@ def extract_landmarks(video_path: str, target_fps: float = 3.0) -> list[dict]:
 
                 t = round(timestamp_s, 1)
                 if not result.pose_landmarks:
-                    frames.append({"t": t, "landmarks": None})
+                    frames.append({"t": t, "landmarks": None, "global": None})
                 else:
                     lm = result.pose_landmarks[0]  # first (and usually only) person
                     raw = {
@@ -118,7 +137,7 @@ def extract_landmarks(video_path: str, target_fps: float = 3.0) -> list[dict]:
                         for name, idx in KEEP.items()
                     }
                     normalized = normalize_frame(raw)
-                    frames.append({"t": t, "landmarks": normalized})
+                    frames.append({"t": t, "landmarks": normalized, "global": compute_global(raw)})
 
             frame_idx += 1
 
