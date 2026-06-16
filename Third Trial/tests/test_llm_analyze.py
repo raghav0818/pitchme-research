@@ -97,3 +97,32 @@ def test_analyze_movement_drops_invented_events():
     llm = _llm_json([], [{"startSec": 9.9, "endSec": 10.0, "label": "turns head", "evidence": "made up"}])
     report, _ = analyze_movement(frames, candidates, client=_FakeClient(llm))
     assert report["headDirectionAndMovements"] == []   # no matching candidate → dropped
+
+
+def test_analyze_movement_tolerates_omitted_empty_category():
+    # Models legitimately omit an empty category (e.g. no head movements). The run
+    # must NOT abort — _postprocess fills every key, so the missing one becomes [].
+    frames = [_frame(0.0, 0.7), _frame(0.2, -0.3)]
+    candidates = detect_candidates(compute_signals(frames))
+    partial = json.dumps({
+        "postureAndBodyChanges": [],
+        "handGestures": [],
+        # "headDirectionAndMovements" intentionally OMITTED
+        "facialExpression": [], "eyeMovements": [], "audioEvents": [],
+        "otherEventsInVideo": [], "transcription": "",
+    })
+    report, _ = analyze_movement(frames, candidates, client=_FakeClient(partial))
+    assert report["headDirectionAndMovements"] == []     # filled, not crashed
+    assert set(report.keys()) >= {
+        "postureAndBodyChanges", "facialExpression", "handGestures",
+        "headDirectionAndMovements", "eyeMovements", "audioEvents",
+        "otherEventsInVideo", "transcription",
+    }
+
+
+def test_analyze_movement_rejects_non_object_response():
+    frames = [_frame(0.0, 0.7), _frame(0.2, -0.3)]
+    candidates = detect_candidates(compute_signals(frames))
+    import pytest
+    with pytest.raises(ValueError):
+        analyze_movement(frames, candidates, client=_FakeClient("[1, 2, 3]"))

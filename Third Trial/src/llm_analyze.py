@@ -7,7 +7,6 @@ from openai import OpenAI
 from .encoders import FeatureEncoder
 from .prompt import SCHEMA_KEYS, USER_PROMPT_TEMPLATE, build_system_prompt, _to_mmss
 
-REQUIRED_KEYS = set(SCHEMA_KEYS)
 MOVEMENT_CATEGORIES = ("postureAndBodyChanges", "handGestures", "headDirectionAndMovements")
 
 
@@ -67,7 +66,8 @@ def analyze_movement(
     Narrate detected movement candidates with the text LLM.
     Returns (report, usage): report has all 8 schema keys with only movement
     categories populated; usage is the OpenAI usage object (or None) for cost
-    tracking. Raises ValueError if the response is missing required keys.
+    tracking. Raises ValueError only if the response is not a JSON object;
+    omitted keys are tolerated and normalized to empty by _postprocess.
     """
     model = model or os.getenv("LLM_MODEL", "gpt-4.1-nano")
     temperature = temperature if temperature is not None else float(os.getenv("LLM_TEMPERATURE", "0.0"))
@@ -104,8 +104,10 @@ def analyze_movement(
         (Path(debug_dir) / "debug_response.txt").write_text(raw, encoding="utf-8")
 
     parsed = json.loads(raw)
-    missing = REQUIRED_KEYS - parsed.keys()
-    if missing:
-        raise ValueError(f"LLM response missing required keys: {missing}\nRaw response:\n{raw}")
+    if not isinstance(parsed, dict):
+        raise ValueError(f"LLM response was not a JSON object.\nRaw response:\n{raw}")
 
+    # Missing keys are tolerated: _postprocess normalizes all 8 schema keys (an
+    # omitted/empty movement category becomes []), so the movement report is never
+    # hostage to the model dropping a category it had nothing to put in.
     return _postprocess(parsed, candidates), getattr(response, "usage", None)
