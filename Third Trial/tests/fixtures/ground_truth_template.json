@@ -1,0 +1,10 @@
+{
+  "_howto": "Watch the video with a scrubber. For each clearly observable moment, add an event with its real start/end in seconds, the matching schema category, and a short description. Categories: postureAndBodyChanges, facialExpression, handGestures, headDirectionAndMovements, eyeMovements. Save a copy as ground_truth_<videoname>.json next to this file.",
+  "video": "WIN_20260512_14_55_26_Pro.mp4",
+  "events": [
+    {"category": "handGestures", "startSec": 6.5, "endSec": 9.0, "description": "raises right hand to emphasize a point"},
+    {"category": "headDirectionAndMovements", "startSec": 12.0, "endSec": 13.5, "description": "turns head to the left"},
+    {"category": "facialExpression", "startSec": 20.0, "endSec": 22.0, "description": "smiles while making a point"},
+    {"category": "eyeMovements", "startSec": 31.0, "endSec": 33.0, "description": "looks down, away from camera"}
+  ]
+}
