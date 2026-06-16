@@ -1,13 +1,15 @@
 """
-CLI runner: extract MediaPipe landmarks from a video, then call gpt-4.1-nano
-to produce a vision_analysis_output coaching report.
+CLI runner: hybrid MediaPipe + LLM/VLM analysis pipeline.
 
 Usage:
-    python -m src.main <video_path> [--fps 3.0] [--outdir outputs] [--skip-llm]
+    python -m src.main <video_path> [--fps 5.0] [--keyframes 8] [--no-vlm]
+                       [--vlm-model gpt-4.1-mini] [--outdir outputs]
+                       [--skip-llm] [--debug]
 
 Outputs:
     outputs/landmarks.json   — normalized landmark timeline
     outputs/analysis.json    — coaching report (vision_analysis_output schema)
+    outputs/costs.json       — per-call API cost breakdown
 """
 
 import argparse
@@ -17,8 +19,18 @@ from pathlib import Path
 
 from dotenv import load_dotenv
 
-from .extract_landmarks import extract_landmarks, save_landmarks
-from .llm_analyze import analyze
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(description="pitchme — hybrid MediaPipe + LLM/VLM analysis pipeline")
+    parser.add_argument("video", help="Path to input video (MP4)")
+    parser.add_argument("--fps", type=float, default=5.0, help="Landmark sampling rate (default: 5.0)")
+    parser.add_argument("--keyframes", type=int, default=8, help="VLM keyframe budget (default: 8)")
+    parser.add_argument("--no-vlm", action="store_true", help="Skip the vision sidecar (face/gaze empty, zero vision cost)")
+    parser.add_argument("--vlm-model", default=None, help="Vision model override (default: $VLM_MODEL or gpt-4.1-nano)")
+    parser.add_argument("--outdir", default="outputs", help="Directory for output files (default: outputs)")
+    parser.add_argument("--skip-llm", action="store_true", help="Extract landmarks only, no API calls")
+    parser.add_argument("--debug", action="store_true", help="Save prompts + raw responses into <outdir>")
+    return parser
 
 
 def main() -> None:
@@ -30,22 +42,7 @@ def main() -> None:
         pass
 
     load_dotenv()
-
-    parser = argparse.ArgumentParser(description="pitchme — MediaPipe + LLM analysis pipeline")
-    parser.add_argument("video", help="Path to input video (MP4)")
-    parser.add_argument("--fps", type=float, default=3.0, help="Landmark sampling rate (default: 3.0)")
-    parser.add_argument("--outdir", default="outputs", help="Directory for output files (default: outputs)")
-    parser.add_argument(
-        "--skip-llm",
-        action="store_true",
-        help="Extract landmarks only, skip the LLM call (fast iteration on the extractor)",
-    )
-    parser.add_argument(
-        "--debug",
-        action="store_true",
-        help="Save the exact prompt sent and raw LLM response into <outdir> for inspection",
-    )
-    args = parser.parse_args()
+    args = build_parser().parse_args()
 
     video_path = Path(args.video)
     if not video_path.exists():
@@ -55,49 +52,47 @@ def main() -> None:
     outdir = Path(args.outdir)
     outdir.mkdir(exist_ok=True)
 
-    # ── Step 1: Extract landmarks ──────────────────────────────────────────
-    print(f"[1/2] Extracting landmarks @ {args.fps} fps from: {video_path.name}", file=sys.stderr)
-    frames = extract_landmarks(str(video_path), target_fps=args.fps)
-
-    landmarks_path = outdir / "landmarks.json"
-    save_landmarks(frames, str(landmarks_path))
-
-    valid_frames = sum(1 for f in frames if f["landmarks"] is not None)
-    print(
-        f"      {len(frames)} frames sampled, {valid_frames} with valid pose ({len(frames) - valid_frames} lost tracking)",
-        file=sys.stderr,
-    )
-    print(f"      Saved → {landmarks_path}", file=sys.stderr)
-
     if args.skip_llm:
-        print("      --skip-llm set, stopping here.", file=sys.stderr)
+        from .extract_landmarks import extract_landmarks, save_landmarks
+        print(f"[1/1] Extracting landmarks @ {args.fps} fps from: {video_path.name}", file=sys.stderr)
+        frames = extract_landmarks(str(video_path), target_fps=args.fps)
+        save_landmarks(frames, str(outdir / "landmarks.json"))
+        valid = sum(1 for f in frames if f["landmarks"] is not None)
+        print(f"      {len(frames)} frames, {valid} with valid pose. --skip-llm set, stopping here.",
+              file=sys.stderr)
         return
 
-    # ── Step 2: LLM analysis ───────────────────────────────────────────────
-    print("[2/2] Calling LLM for coaching analysis …", file=sys.stderr)
+    from .costs import summarize
+    from .pipeline import run_pipeline
+
     debug_dir = str(outdir) if args.debug else None
-    if args.debug:
-        print(f"      --debug set; writing prompt + raw response into {outdir}", file=sys.stderr)
+    print(f"[1/2] Extracting + detecting; [2/2] narration + VLM sidecar …", file=sys.stderr)
     try:
-        result = analyze(frames, debug_dir=debug_dir)
+        report, costs = run_pipeline(
+            str(video_path),
+            fps=args.fps,
+            keyframe_budget=args.keyframes,
+            vlm=not args.no_vlm,
+            vlm_model=args.vlm_model,
+            outdir=str(outdir),
+            debug_dir=debug_dir,
+        )
     except Exception as exc:
-        print(f"ERROR during LLM call: {exc}", file=sys.stderr)
+        print(f"ERROR during analysis: {exc}", file=sys.stderr)
         sys.exit(1)
 
-    analysis_path = outdir / "analysis.json"
-    analysis_path.write_text(json.dumps(result, indent=2), encoding="utf-8")
-    print(f"      Saved → {analysis_path}", file=sys.stderr)
+    (outdir / "analysis.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+    (outdir / "costs.json").write_text(json.dumps(costs, indent=2), encoding="utf-8")
+    print(f"      Saved → {outdir / 'analysis.json'}", file=sys.stderr)
 
-    # ── Quick summary to stdout ────────────────────────────────────────────
-    total_events = sum(
-        len(v) for k, v in result.items() if isinstance(v, list)
-    )
-    print(f"\n=== Analysis complete: {total_events} events detected ===")
-    for key, events in result.items():
+    total_events = sum(len(v) for v in report.values() if isinstance(v, list))
+    print(f"\n=== Analysis complete: {total_events} events ===")
+    for key, events in report.items():
         if isinstance(events, list) and events:
             print(f"\n{key}:")
             for ev in events:
                 print(f"  [{ev.get('startTime', '?')} → {ev.get('endTime', '?')}] {ev.get('label', '')}")
+    print("\n" + summarize(costs))
 
 
 if __name__ == "__main__":
