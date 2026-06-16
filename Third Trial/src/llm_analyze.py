@@ -4,56 +4,87 @@ from pathlib import Path
 
 from openai import OpenAI
 
-from .prompt import SCHEMA_KEYS, USER_PROMPT_TEMPLATE, build_system_prompt
+from .encoders import FeatureEncoder
+from .prompt import SCHEMA_KEYS, USER_PROMPT_TEMPLATE, build_system_prompt, _to_mmss
 
 REQUIRED_KEYS = set(SCHEMA_KEYS)
+MOVEMENT_CATEGORIES = ("postureAndBodyChanges", "handGestures", "headDirectionAndMovements")
 
 
-def _format_timeline(frames: list[dict]) -> str:
-    """One frame per line — same format as save_landmarks() writes to disk."""
-    lines = [json.dumps(f, separators=(",", ":")) for f in frames]
-    return "[\n" + ",\n".join(lines) + "\n]"
-
-
-def _video_duration(frames: list[dict]) -> float:
-    """Extract video duration from the last frame's timestamp. Falls back to 0.0 if empty."""
+def video_duration(frames: list[dict]) -> float:
+    """Duration from the last frame's timestamp. 0.0 if empty."""
     if not frames:
         return 0.0
     return float(frames[-1].get("t", 0.0))
 
 
-def analyze(
+def _postprocess(parsed: dict, candidates: list[dict]) -> dict:
+    """
+    Movement grounding + MM:SS fill. Every kept movement event must map to a
+    detected candidate by (category, startSec, endSec); unmatched events are
+    dropped. All non-movement keys are forced empty — face/gaze are merged in
+    later by the pipeline from the VLM sidecar.
+    """
+    cand_keys = {(c["category"], round(c["start"], 2), round(c["end"], 2)) for c in candidates}
+
+    for key in SCHEMA_KEYS:
+        if key == "transcription":
+            parsed[key] = ""
+            continue
+        if key not in MOVEMENT_CATEGORIES:
+            parsed[key] = []
+            continue
+        events = parsed.get(key)
+        if not isinstance(events, list):
+            parsed[key] = []
+            continue
+        kept = []
+        for ev in events:
+            ss, es = ev.get("startSec"), ev.get("endSec")
+            if ss is None or es is None:
+                continue
+            ss, es = float(ss), float(es)
+            if (key, round(ss, 2), round(es, 2)) not in cand_keys:
+                continue
+            ev["startTime"] = _to_mmss(ss)
+            ev["endTime"] = _to_mmss(es)
+            ev.setdefault("label", "")
+            ev.setdefault("evidence", "")
+            kept.append(ev)
+        parsed[key] = kept
+    return parsed
+
+
+def analyze_movement(
     frames: list[dict],
+    candidates: list[dict],
     model: str | None = None,
     temperature: float | None = None,
+    client=None,
     debug_dir: str | None = None,
-) -> dict:
+):
     """
-    Send the landmark timeline to the LLM and return a vision_analysis_output dict.
-    Raises ValueError if the response is missing required schema keys.
-
-    If debug_dir is provided, writes the exact prompt sent and the raw response
-    to that directory for inspection.
+    Narrate detected movement candidates with the text LLM.
+    Returns (report, usage): report has all 8 schema keys with only movement
+    categories populated; usage is the OpenAI usage object (or None) for cost
+    tracking. Raises ValueError if the response is missing required keys.
     """
     model = model or os.getenv("LLM_MODEL", "gpt-4.1-nano")
     temperature = temperature if temperature is not None else float(os.getenv("LLM_TEMPERATURE", "0.0"))
+    client = client or OpenAI(api_key=os.environ["OPENAI_API_KEY"])
 
-    client = OpenAI(api_key=os.environ["OPENAI_API_KEY"])
-    duration_s = _video_duration(frames)
-    system_prompt = build_system_prompt(duration_s)
-    timeline_json = _format_timeline(frames)
-    user_content = USER_PROMPT_TEMPLATE.format(timeline_json=timeline_json)
+    encoder = FeatureEncoder()
+    duration_s = video_duration(frames)
+    system_prompt = build_system_prompt(duration_s, encoder.input_format_doc())
+    user_content = USER_PROMPT_TEMPLATE.format(body=encoder.encode(candidates))
 
     if debug_dir:
         dbg = Path(debug_dir)
-        dbg.mkdir(exist_ok=True)
+        dbg.mkdir(parents=True, exist_ok=True)
         (dbg / "debug_prompt.txt").write_text(
-            "=== SYSTEM PROMPT ===\n"
-            + system_prompt
-            + "\n\n=== USER PROMPT ===\n"
-            + user_content
-            + f"\n\n=== MODEL ===\n{model}\n=== TEMPERATURE ===\n{temperature}\n"
-            + f"=== VIDEO DURATION ===\n{duration_s:.1f}s\n",
+            "=== SYSTEM PROMPT ===\n" + system_prompt
+            + "\n\n=== USER PROMPT ===\n" + user_content
+            + f"\n\n=== MODEL ===\n{model}\n=== CANDIDATES ===\n{len(candidates)}\n",
             encoding="utf-8",
         )
 
@@ -67,20 +98,14 @@ def analyze(
             {"role": "user", "content": user_content},
         ],
     )
-
     raw = response.choices[0].message.content
 
     if debug_dir:
         (Path(debug_dir) / "debug_response.txt").write_text(raw, encoding="utf-8")
 
     parsed = json.loads(raw)
-
     missing = REQUIRED_KEYS - parsed.keys()
     if missing:
         raise ValueError(f"LLM response missing required keys: {missing}\nRaw response:\n{raw}")
 
-    # Enforce the two always-empty fields regardless of what the LLM returned
-    parsed["audioEvents"] = []
-    parsed["transcription"] = ""
-
-    return parsed
+    return _postprocess(parsed, candidates), getattr(response, "usage", None)
