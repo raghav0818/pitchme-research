@@ -24,6 +24,25 @@ def test_detect_filters_short_blip():
     assert detect_events(times, values, threshold=0.5, min_duration=0.3) == []
 
 
+def test_detect_keeps_span_at_exact_min_duration():
+    # Regression: a span whose TRUE duration equals min_duration must be KEPT.
+    # start=0.2, end=0.6 → 0.6 - 0.2 == 0.39999999999999997 in float, which
+    # naively underflows past min_duration=0.4 and was silently dropped.
+    times = [0.0, 0.2, 0.4, 0.6, 0.8]
+    values = [0.0, 1.0, 1.2, 1.1, 0.0]  # above-threshold from t=0.2 to t=0.6
+    ev = detect_events(times, values, threshold=0.5, min_duration=0.4)
+    assert len(ev) == 1
+    assert ev[0]["start"] == 0.2
+    assert ev[0]["end"] == 0.6
+
+
+def test_detect_still_drops_span_below_min_duration():
+    # A genuinely shorter span (0.2s span, < 0.4s min_duration) is still dropped.
+    times = [0.0, 0.2, 0.4, 0.6, 0.8]
+    values = [0.0, 1.0, 1.1, 0.0, 0.0]  # above-threshold only t=0.2 to t=0.4
+    assert detect_events(times, values, threshold=0.5, min_duration=0.4) == []
+
+
 def test_detect_uses_rolling_baseline():
     # value sits at a high constant baseline, then dips — absolute threshold would
     # fire on the whole series, but deviation-from-baseline only fires on the dip.

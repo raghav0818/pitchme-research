@@ -1,0 +1,17 @@
+{
+  "_note": "Hand-annotated from the user's manual breakdown of 'WhatsApp Video 2026-06-04 at 9.35.55 PM.mp4' (20.4s). Head turns/look-up -> headDirectionAndMovements; finger counting + speed-bag + pulsing fists -> handGestures. No facial/eye/posture events were annotated.",
+  "video": "WhatsApp Video 2026-06-04 at 9.35.55 PM.mp4",
+  "events": [
+    {"category": "headDirectionAndMovements", "startSec": 0.0,  "endSec": 2.0,  "description": "turns head to the left"},
+    {"category": "headDirectionAndMovements", "startSec": 3.0,  "endSec": 4.0,  "description": "turns head to the right"},
+    {"category": "headDirectionAndMovements", "startSec": 5.0,  "endSec": 6.0,  "description": "tilts head back / looks up at ceiling"},
+    {"category": "headDirectionAndMovements", "startSec": 6.0,  "endSec": 7.0,  "description": "returns head to center, looks at camera"},
+    {"category": "handGestures", "startSec": 7.0,  "endSec": 8.0,  "description": "raises right hand, two fingers (peace sign)"},
+    {"category": "handGestures", "startSec": 8.0,  "endSec": 9.0,  "description": "holds up index finger"},
+    {"category": "handGestures", "startSec": 9.0,  "endSec": 10.0, "description": "holds up two fingers"},
+    {"category": "handGestures", "startSec": 10.0, "endSec": 11.0, "description": "holds up three fingers"},
+    {"category": "handGestures", "startSec": 11.0, "endSec": 12.0, "description": "opens hand, all five fingers"},
+    {"category": "handGestures", "startSec": 12.0, "endSec": 16.0, "description": "fists + rolling speed-bag arm motion"},
+    {"category": "handGestures", "startSec": 16.0, "endSec": 19.0, "description": "both palms open then clench into fists twice (pulsing)"}
+  ]
+}

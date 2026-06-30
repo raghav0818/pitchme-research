@@ -36,7 +36,7 @@ def run_pipeline(
         save_landmarks(frames, str(out / "landmarks.json"))
 
     duration_s = video_duration(frames)
-    candidates = detect_candidates(compute_signals(frames))
+    candidates = detect_candidates(compute_signals(frames, fps=fps))
 
     costs: list[dict] = []
 

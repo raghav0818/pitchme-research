@@ -76,7 +76,7 @@ def detect_events(times, values, threshold, min_duration, baseline_window=0, hys
     if active:
         events.append(_finalize(times, dev, start_i, n - 1))
 
-    return [e for e in events if (e["end"] - e["start"]) >= min_duration]
+    return [e for e in events if (e["end"] - e["start"]) >= min_duration - 1e-9]
 
 
 def detect_transitions(times, zones) -> list[dict]:
