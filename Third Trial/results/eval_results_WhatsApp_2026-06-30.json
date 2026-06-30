@@ -1,0 +1,52 @@
+{
+  "overall": {
+    "recall": 0.182,
+    "precision": 0.133,
+    "mean_iou": 0.475,
+    "n_pred": 15,
+    "n_gt": 11
+  },
+  "by_category": {
+    "postureAndBodyChanges": {
+      "recall": 0.0,
+      "precision": 0.0,
+      "mean_iou": 0.0,
+      "n_pred": 5,
+      "n_gt": 0
+    },
+    "facialExpression": {
+      "recall": 0.0,
+      "precision": 0.0,
+      "mean_iou": 0.0,
+      "n_pred": 0,
+      "n_gt": 0
+    },
+    "handGestures": {
+      "recall": 0.286,
+      "precision": 0.25,
+      "mean_iou": 0.0,
+      "n_pred": 8,
+      "n_gt": 7
+    },
+    "headDirectionAndMovements": {
+      "recall": 0.0,
+      "precision": 0.0,
+      "mean_iou": 0.0,
+      "n_pred": 0,
+      "n_gt": 4
+    },
+    "eyeMovements": {
+      "recall": 0.0,
+      "precision": 0.0,
+      "mean_iou": 0.0,
+      "n_pred": 2,
+      "n_gt": 0
+    }
+  },
+  "_meta": {
+    "video": "WhatsApp Video 2026-06-04 at 9.35.55 PM.mp4",
+    "ground_truth": "tests/fixtures/ground_truth_WhatsApp.json",
+    "iou_threshold": 0.3,
+    "run_date": "2026-06-30"
+  }
+}
