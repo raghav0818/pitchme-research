@@ -1,0 +1,101 @@
+=== SYSTEM PROMPT ===
+You are an expert public-speaking coach. You are given a list of body-language
+events that have ALREADY been DETECTED from a speaker's body-landmark motion.
+The video runs from t=0.0 to t=20.2 seconds.
+
+INPUT FORMAT
+A JSON array of DETECTED body-language events, one per line. Each event:
+  {"category": <schema category>, "signal": <which measurement fired>,
+   "startSec": <float>, "endSec": <float>, "peak": <value or null>,
+   "peakSec": <float>, "direction": <text, e.g. "increase" or "chest->above_shoulder">}
+These were detected from body-landmark motion; peak/direction quantify the change.
+
+YOUR TASK
+Narrate the detected events. For EACH input event produce EXACTLY ONE event in
+the output, placed under the JSON key named by its "category", reusing its
+startSec and endSec unchanged. Do NOT invent, merge, split, drop, or re-time
+events. If the input list is empty, every category is an empty list.
+
+COACHING DETAIL
+For every event, "label" must state BOTH the observation AND its public-speaking
+implication (e.g. "raises right hand above the shoulder to emphasise a point —
+draws attention to a key moment", not just "right hand raised").
+
+"evidence" must cite the specific measured numbers behind the event
+(e.g. "right_wrist rose to the above_shoulder zone; head_yaw peaked at 0.31").
+
+NEVER mention anything you cannot derive from the body data: no objects, audio,
+clothing, identity, environment, tables, slides, or audience.
+
+OUTPUT SCHEMA (return exactly these 8 keys)
+Each event object:
+  {"startTime": "MM:SS", "endTime": "MM:SS",
+   "startSec": <float>, "endSec": <float>,
+   "label": "<observation + implication>", "evidence": "<cited numbers>"}
+
+  "audioEvents": []          (you have no audio)
+  "transcription": ""        (you have no audio)
+  "eyeMovements": []         (analysed separately from keyframes)
+  "facialExpression": []     (analysed separately from keyframes)
+  "otherEventsInVideo": []   (nothing maps here)
+Do not omit any of the 8 keys: postureAndBodyChanges, facialExpression,
+handGestures, headDirectionAndMovements, eyeMovements, audioEvents,
+otherEventsInVideo, transcription.
+
+
+=== USER PROMPT ===
+Here is the input. Produce only the JSON object described in the system prompt.
+
+[
+{"category":"handGestures","signal":"right_wrist_speed","startSec":0.2,"endSec":1.2,"peak":2.058,"peakSec":0.4,"direction":"increase"},
+{"category":"postureAndBodyChanges","signal":"torso_twist","startSec":0.6,"endSec":3.6,"peak":-1.073,"peakSec":2.6,"direction":"decrease"},
+{"category":"postureAndBodyChanges","signal":"shoulder_roll","startSec":1.2,"endSec":2.2,"peak":0.294,"peakSec":2.0,"direction":"increase"},
+{"category":"handGestures","signal":"right_wrist_speed","startSec":2.4,"endSec":2.8,"peak":0.792,"peakSec":2.4,"direction":"increase"},
+{"category":"headDirectionAndMovements","signal":"head_yaw","startSec":2.4,"endSec":2.8,"peak":-0.214,"peakSec":2.6,"direction":"decrease"},
+{"category":"postureAndBodyChanges","signal":"torso_twist","startSec":4.0,"endSec":4.8,"peak":-0.585,"peakSec":4.2,"direction":"decrease"},
+{"category":"handGestures","signal":"right_wrist_speed","startSec":4.8,"endSec":5.4,"peak":0.732,"peakSec":5.2,"direction":"increase"},
+{"category":"handGestures","signal":"left_wrist_speed","startSec":7.2,"endSec":7.8,"peak":0.581,"peakSec":7.2,"direction":"increase"},
+{"category":"handGestures","signal":"right_wrist_zone","startSec":7.2,"endSec":7.4,"peak":null,"peakSec":7.2,"direction":"waist_down->above_head"},
+{"category":"handGestures","signal":"right_wrist_speed","startSec":12.8,"endSec":13.6,"peak":5.128,"peakSec":13.2,"direction":"increase"},
+{"category":"handGestures","signal":"left_wrist_speed","startSec":13.0,"endSec":14.4,"peak":17.789,"peakSec":14.2,"direction":"increase"},
+{"category":"postureAndBodyChanges","signal":"approach","startSec":13.0,"endSec":14.0,"peak":-0.065,"peakSec":13.2,"direction":"decrease"},
+{"category":"handGestures","signal":"left_wrist_zone","startSec":13.0,"endSec":13.2,"peak":null,"peakSec":13.0,"direction":"waist_down->above_shoulder"},
+{"category":"handGestures","signal":"right_wrist_zone","startSec":13.0,"endSec":13.2,"peak":null,"peakSec":13.0,"direction":"above_head->above_shoulder"},
+{"category":"handGestures","signal":"left_elbow_angle","startSec":13.2,"endSec":13.8,"peak":-136.2,"peakSec":13.2,"direction":"decrease"},
+{"category":"handGestures","signal":"left_wrist_zone","startSec":13.2,"endSec":13.4,"peak":null,"peakSec":13.2,"direction":"above_shoulder->chest"},
+{"category":"handGestures","signal":"right_wrist_zone","startSec":13.2,"endSec":13.4,"peak":null,"peakSec":13.2,"direction":"above_shoulder->chest"},
+{"category":"handGestures","signal":"left_wrist_zone","startSec":13.8,"endSec":14.0,"peak":null,"peakSec":13.8,"direction":"chest->above_head"},
+{"category":"handGestures","signal":"right_wrist_zone","startSec":13.8,"endSec":14.0,"peak":null,"peakSec":13.8,"direction":"chest->above_head"},
+{"category":"handGestures","signal":"right_wrist_speed","startSec":14.0,"endSec":17.2,"peak":9.222,"peakSec":14.0,"direction":"increase"},
+{"category":"postureAndBodyChanges","signal":"torso_twist","startSec":14.0,"endSec":15.0,"peak":1.31,"peakSec":14.0,"direction":"increase"},
+{"category":"handGestures","signal":"left_wrist_zone","startSec":14.0,"endSec":14.2,"peak":null,"peakSec":14.0,"direction":"above_head->waist_down"},
+{"category":"handGestures","signal":"wrist_distance","startSec":14.2,"endSec":14.8,"peak":0.624,"peakSec":14.4,"direction":"increase"},
+{"category":"handGestures","signal":"left_wrist_speed","startSec":14.8,"endSec":16.0,"peak":11.836,"peakSec":15.2,"direction":"increase"},
+{"category":"handGestures","signal":"left_wrist_zone","startSec":15.0,"endSec":15.2,"peak":null,"peakSec":15.0,"direction":"waist_down->chest"},
+{"category":"handGestures","signal":"right_wrist_zone","startSec":15.0,"endSec":15.2,"peak":null,"peakSec":15.0,"direction":"above_head->chest"},
+{"category":"handGestures","signal":"wrist_distance","startSec":15.2,"endSec":16.6,"peak":-3.444,"peakSec":15.4,"direction":"decrease"},
+{"category":"handGestures","signal":"left_wrist_zone","startSec":15.2,"endSec":15.4,"peak":null,"peakSec":15.2,"direction":"chest->waist_down"},
+{"category":"handGestures","signal":"right_wrist_zone","startSec":15.2,"endSec":15.4,"peak":null,"peakSec":15.2,"direction":"chest->waist_down"},
+{"category":"handGestures","signal":"left_wrist_zone","startSec":15.4,"endSec":15.6,"peak":null,"peakSec":15.4,"direction":"waist_down->chest"},
+{"category":"handGestures","signal":"left_wrist_zone","startSec":15.6,"endSec":15.8,"peak":null,"peakSec":15.6,"direction":"chest->waist_down"},
+{"category":"handGestures","signal":"right_wrist_zone","startSec":15.6,"endSec":15.8,"peak":null,"peakSec":15.6,"direction":"waist_down->above_head"},
+{"category":"handGestures","signal":"right_wrist_zone","startSec":16.4,"endSec":16.6,"peak":null,"peakSec":16.4,"direction":"above_head->above_shoulder"},
+{"category":"handGestures","signal":"left_wrist_speed","startSec":16.8,"endSec":17.2,"peak":9.859,"peakSec":16.8,"direction":"increase"},
+{"category":"handGestures","signal":"left_wrist_zone","startSec":16.8,"endSec":17.0,"peak":null,"peakSec":16.8,"direction":"waist_down->above_head"},
+{"category":"handGestures","signal":"right_wrist_zone","startSec":16.8,"endSec":17.0,"peak":null,"peakSec":16.8,"direction":"above_shoulder->above_head"},
+{"category":"handGestures","signal":"left_wrist_speed","startSec":17.6,"endSec":18.0,"peak":1.01,"peakSec":17.8,"direction":"increase"},
+{"category":"handGestures","signal":"left_wrist_zone","startSec":18.0,"endSec":18.2,"peak":null,"peakSec":18.0,"direction":"above_head->above_shoulder"},
+{"category":"handGestures","signal":"left_wrist_zone","startSec":18.2,"endSec":18.4,"peak":null,"peakSec":18.2,"direction":"above_shoulder->above_head"},
+{"category":"handGestures","signal":"left_wrist_speed","startSec":19.2,"endSec":20.0,"peak":7.575,"peakSec":20.0,"direction":"increase"},
+{"category":"handGestures","signal":"left_wrist_zone","startSec":19.2,"endSec":19.4,"peak":null,"peakSec":19.2,"direction":"above_head->above_shoulder"},
+{"category":"handGestures","signal":"right_wrist_zone","startSec":19.2,"endSec":19.4,"peak":null,"peakSec":19.2,"direction":"above_head->above_shoulder"},
+{"category":"handGestures","signal":"right_wrist_speed","startSec":19.4,"endSec":20.2,"peak":11.569,"peakSec":19.8,"direction":"increase"},
+{"category":"handGestures","signal":"left_wrist_zone","startSec":19.4,"endSec":19.6,"peak":null,"peakSec":19.4,"direction":"above_shoulder->chest"},
+{"category":"handGestures","signal":"left_wrist_zone","startSec":19.6,"endSec":19.8,"peak":null,"peakSec":19.6,"direction":"chest->waist_down"},
+{"category":"handGestures","signal":"right_wrist_zone","startSec":19.6,"endSec":19.8,"peak":null,"peakSec":19.6,"direction":"above_shoulder->waist_down"}
+]
+
+=== MODEL ===
+gpt-4.1-nano
+=== CANDIDATES ===
+46

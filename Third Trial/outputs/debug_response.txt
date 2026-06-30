@@ -1,0 +1,123 @@
+{
+  "postureAndBodyChanges": [
+    {
+      "startTime": "00:00",
+      "endTime": "00:03",
+      "startSec": 0.6,
+      "endSec": 3.6,
+      "label": "twists torso away from the audience, suggesting a desire to de-emphasize or avoid engagement — indicates possible discomfort or shift in focus",
+      "evidence": "torso_twist decreased from 0 to -1.073 between 0.6 and 3.6 seconds, peaking at 2.6 seconds"
+    },
+    {
+      "startTime": "00:00",
+      "endTime": "00:00",
+      "startSec": 1.2,
+      "endSec": 2.2,
+      "label": "raises right shoulder to emphasize a point — draws attention to a key moment",
+      "evidence": "shoulder_roll increased to 0.294, peaking at 2.0 seconds"
+    },
+    {
+      "startTime": "00:00",
+      "endTime": "00:01",
+      "startSec": 4.0,
+      "endSec": 4.8,
+      "label": "twists torso away from the audience again, suggesting ongoing adjustment or discomfort — indicates possible disengagement or discomfort",
+      "evidence": "torso_twist decreased from 0 to -0.585 between 4.0 and 4.8 seconds, peaking at 4.2 seconds"
+    },
+    {
+      "startTime": "00:00",
+      "endTime": "00:00",
+      "startSec": 13.0,
+      "endSec": 14.0,
+      "label": "approaches closer, indicating engaging or emphasizing — suggests increased connection or attempt to connect with the audience",
+      "evidence": "approach decreased from 0 to -0.065 between 13.0 and 14.0 seconds"
+    },
+    {
+      "startTime": "00:00",
+      "endTime": "00:01",
+      "startSec": 14.0,
+      "endSec": 15.0,
+      "label": "twists torso upwards, possibly to project confidence or assertiveness — emphasizes a high-energy moment",
+      "evidence": "torso_twist increased to 1.31 at 14.0 seconds"
+    }
+  ],
+  "handGestures": [
+    {
+      "startTime": "00:00",
+      "endTime": "00:01",
+      "startSec": 0.2,
+      "endSec": 1.2,
+      "label": "accelerates right wrist movement upwards, underscoring a point — emphasizes key message",
+      "evidence": "right_wrist_speed increased to 2.058, peaking at 0.4 seconds"
+    },
+    {
+      "startTime": "00:00",
+      "endTime": "00:00",
+      "startSec": 2.4,
+      "endSec": 2.8,
+      "label": "raises right wrist quickly, coordinating with head movement to emphasize a statement — draws audience attention",
+      "evidence": "right_wrist_speed peaked at 0.792, while head_yaw decreased to -0.214 at 2.6 seconds"
+    },
+    {
+      "startTime": "00:00",
+      "endTime": "00:00",
+      "startSec": 4.8,
+      "endSec": 5.4,
+      "label": "raises right wrist again to highlight a point — emphasizes urgency or importance",
+      "evidence": "right_wrist_speed increased to 0.732, peaking at 5.2 seconds"
+    },
+    {
+      "startTime": "00:00",
+      "endTime": "00:00",
+      "startSec": 7.2,
+      "endSec": 7.8,
+      "label": "raises left wrist, suggesting emphasis or gesture to highlight a concept",
+      "evidence": "left_wrist_speed peaked at 0.581 at 7.2 seconds"
+    },
+    {
+      "startTime": "00:00",
+      "endTime": "00:01",
+      "startSec": 12.8,
+      "endSec": 13.6,
+      "label": "dramatic increase in right wrist movement upward, signaling an important point",
+      "evidence": "right_wrist_speed peaked at 5.128, peaking at 13.2 seconds"
+    },
+    {
+      "startTime": "00:00",
+      "endTime": "00:01",
+      "startSec": 13.0,
+      "endSec": 14.4,
+      "label": "raises both wrists quickly, combined with approaching body — signals heightened engagement",
+      "evidence": "left_wrist_speed peaked at 17.789, peaking at 14.2 seconds"
+    },
+    {
+      "startTime": "00:00",
+      "endTime": "00:01",
+      "startSec": 14.0,
+      "endSec": 16.0,
+      "label": "raises both wrists upward, indicating enthusiasm or a call for attention",
+      "evidence": "left_wrist_speed peaked at 11.836 at 15.2 seconds; right_wrist_speed peaked at 9.222 at 14.0 seconds"
+    },
+    {
+      "startTime": "00:00",
+      "endTime": "00:02",
+      "startSec": 16.8,
+      "endSec": 17.2,
+      "label": "raises left wrist to above head, signaling heightened emotion or emphasis",
+      "evidence": "left_wrist_speed peaked at 9.859 at 16.8 seconds"
+    },
+    {
+      "startTime": "00:00",
+      "endTime": "00:02",
+      "startSec": 19.2,
+      "endSec": 20.0,
+      "label": "raises left wrist to above shoulder, expressing high energy or excitement — emphasizes a key message",
+      "evidence": "left_wrist_speed peaked at 7.575 at 20.0 seconds"
+    }
+  ],
+  "facialExpression": [],
+  "eyeMovements": [],
+  "transcription": "",
+  "audioEvents": [],
+  "otherEventsInVideo": []
+}

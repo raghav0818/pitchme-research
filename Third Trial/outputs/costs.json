@@ -1,0 +1,16 @@
+[
+  {
+    "call": "narration",
+    "model": "gpt-4.1-nano",
+    "tokens_in": 2735,
+    "tokens_out": 1384,
+    "usd": 0.000827
+  },
+  {
+    "call": "vlm",
+    "model": "gpt-4.1-nano",
+    "tokens_in": 1657,
+    "tokens_out": 148,
+    "usd": 0.000225
+  }
+]
